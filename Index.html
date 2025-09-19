@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Examen de Redes (OSI / TCP-IP)</title>
+  <style>
+    :root{
+      --bg:#0f172a;           /* slate-900 */
+      --card:#111827;         /* gray-900 */
+      --ink:#e5e7eb;          /* gray-200 */
+      --muted:#9ca3af;        /* gray-400 */
+      --brand:#7c3aed;        /* primary */
+      --ok:#16a34a;           /* green-600 */
+      --bad:#ef4444;          /* red-500 */
+      --warn:#f59e0b;         /* amber-500 */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:system-ui, Segoe UI, Roboto, Inter, Arial, sans-serif; background:linear-gradient(180deg,#0b1220 0%, #0f172a 60%, #0b1220 100%); color:var(--ink);
+    }
+    header{max-width:1100px;margin:32px auto 12px;padding:0 16px}
+    h1{font-size:clamp(22px,3.6vw,36px);margin:0 0 8px}
+    p.sub{color:var(--muted);margin:0}
+    .wrap{max-width:1100px;margin:16px auto 80px;padding:0 16px;}
+    .panel{background:var(--card); border:1px solid #1f2937; border-radius:16px; padding:18px 18px; margin:14px 0; box-shadow:0 10px 25px rgba(0,0,0,.25)}
+    .q-head{display:flex; gap:12px; align-items:flex-start}
+    .q-num{min-width:40px; height:40px; border-radius:10px; background:#0b1323; color:#c7d2fe; display:grid; place-items:center; font-weight:700; border:1px solid #1f2a44}
+    .q-text{font-weight:600; line-height:1.35;}
+    .opts{margin-top:12px; display:grid; gap:10px}
+    label.opt{
+      display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid #1f2937; border-radius:12px; cursor:pointer; transition:.2s ease; background:#0b1220
+    }
+    label.opt:hover{border-color:#374151; background:#0f182b}
+    input[type=radio]{transform:translateY(3px)}
+    .actions{position:sticky; bottom:0; background:linear-gradient(180deg, transparent, rgba(15,23,42,.85)); padding:20px 0 14px; backdrop-filter: blur(6px)}
+    .bar{display:flex; gap:10px; align-items:center; justify-content:space-between; max-width:1100px; margin:0 auto; padding:0 16px}
+    button{appearance:none; border:none; padding:12px 16px; font-weight:700; border-radius:12px; cursor:pointer}
+    .primary{background:var(--brand); color:white}
+    .ghost{background:#0b1220; color:#cbd5e1; border:1px solid #1f2937}
+    .score{font-weight:800}
+    .pill{padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700}
+    .ok{background:rgba(22,163,74,.15); color:#86efac; border:1px solid rgba(22,163,74,.35)}
+    .bad{background:rgba(239,68,68,.15); color:#fecaca; border:1px solid rgba(239,68,68,.35)}
+    .warn{background:rgba(245,158,11,.15); color:#fde68a; border:1px solid rgba(245,158,11,.35)}
+    .explain{margin-top:8px; color:var(--muted); font-size:14px}
+    .legend{display:flex; gap:8px; align-items:center; color:var(--muted); font-size:13px}
+    details summary{cursor:pointer; color:#c7d2fe}
+    .footer{max-width:1100px;margin:28px auto 40px; padding:0 16px; color:var(--muted); font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Examen de Redes: Modelo OSI &amp; TCP/IP</h1>
+    <p class="sub">Seleccioná la respuesta correcta para cada pregunta. Al final, presioná <strong>Calcular nota</strong>.</p>
+  </header>
+
+  <div id="quiz" class="wrap"></div>
+
+  <div class="actions">
+    <div class="bar">
+      <div class="legend">
+        <span class="pill ok">Correcta</span>
+        <span class="pill bad">Incorrecta</span>
+        <span class="pill warn">Sin responder</span>
+      </div>
+      <div>
+        <button id="btn-check" class="primary">Calcular nota</button>
+        <button id="btn-reset" class="ghost" title="Borrar selecciones y volver a empezar">Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer" id="result"></div>
+
+<script>
+// ===== Banco de preguntas =====
+const QUESTIONS = [
+  {
+    q: "¿Qué capa se encarga de la dirección lógica (IP)?",
+    a: ["Capa Física","Capa de Enlace de Datos","Capa de Red","Capa de Transporte","Capa de Sesión","Capa de Aplicación"],
+    c: 2
+  },
+  {
+    q: "¿Cuál es la unidad de datos de la Capa de Enlace de Datos?",
+    a: ["Bit","Trama (Frame)","Paquete","Ninguna de las anteriores","Segmento","Datagrama"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la función de la Capa de Presentación?",
+    a: ["Enrutamiento de paquetes","Control de flujo","Compresión y cifrado de datos","Transmisión de bits","Conversión de formatos de archivos (JPEG a PNG)","Gestión de direcciones IP"],
+    c: 2
+  },
+  {
+    q: "¿Qué capa establece, mantiene y termina conexiones entre aplicaciones?",
+    a: ["Capa de Transporte","Capa de Sesión","Capa de Presentación","Ninguna de las anteriores","Capa de Red","Capa de Aplicación"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la función de la subcapa LLC en la Capa de Enlace de Datos?",
+    a: ["Control de acceso al medio","Detección de colisiones","Gestión de marcos y control de flujo","Transmisión de señales eléctricas","Asignación de direcciones MAC","Control de congestión de red"],
+    c: 2
+  },
+  {
+    q: "¿En qué capa opera el protocolo UDP?",
+    a: ["Capa de Red","Capa de Transporte","Capa de Sesión","Ninguna de las anteriores","Capa de Aplicación","Capa de Enlace de Datos"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es el protocolo de la Capa de Red más utilizado en Internet?",
+    a: ["TCP","UDP","IP","Ninguna de las anteriores","ICMP","ARP"],
+    c: 2
+  },
+  {
+    q: "¿Qué información contiene la cabecera de la Capa de Red?",
+    a: ["Direcciones MAC","Direcciones IP de origen y destino","Números de puerto","Ninguna de las anteriores","Direcciones de sesión","Códigos de estado"],
+    c: 1
+  },
+  {
+    q: "¿Qué capa convierte los datos en un formato comprensible para la aplicación del usuario?",
+    a: ["Capa de Red","Capa de Transporte","Capa de Presentación","Capa de Sesión","Capa de Aplicación","Capa Física"],
+    c: 2
+  },
+  {
+    q: "¿Cuál es la función del protocolo ARP?",
+    a: ["Asignar direcciones IP dinámicamente","Resolver nombres de dominio","Resolver direcciones IP a direcciones MAC","Enrutar paquetes","Asignar puertos","Detectar colisiones"],
+    c: 2
+  },
+  {
+    q: "¿Qué tipo de dirección usa la Capa de Red para identificar dispositivos?",
+    a: ["MAC","IP","Port","Nombre de dominio","Dirección de red broadcast","Dirección de difusión multicast"],
+    c: 1
+  },
+  {
+    q: "¿Qué capa del modelo OSI se encarga del enrutamiento?",
+    a: ["Capa de Transporte","Capa de Sesión","Capa de Red","Ninguna de las anteriores","Capa de Presentación","Capa de Enlace de Datos"],
+    c: 2
+  },
+  {
+    q: "¿Qué dirección utiliza la Capa de Red para el enrutamiento?",
+    a: ["Dirección MAC","Dirección IP","Dirección de puerto","Ninguna de las anteriores","Dirección de red","Dirección multicast"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la principal ventaja del modelo OSI?",
+    a: ["Reduce costos de red","Estandariza las comunicaciones entre dispositivos","Aumenta la velocidad de transmisión","Ninguna de las anteriores","Facilita la creación de redes inalámbricas","Permite la compresión automática de datos"],
+    c: 1
+  },
+  {
+    q: "¿Qué tipo de dirección utiliza la Capa de Enlace de Datos?",
+    a: ["Dirección IP","Dirección MAC","Dirección de puerto","Ninguna de las anteriores","Dirección de red","Dirección lógica"],
+    c: 1
+  },
+  {
+    q: "¿Qué capa se asocia directamente con los protocolos como FTP, SMTP y HTTP?",
+    a: ["Capa de Enlace de Datos","Capa de Red","Capa de Transporte","Capa de Aplicación","Capa de Presentación","Capa de Sesión"],
+    c: 3
+  },
+  {
+    q: "¿Qué capa se encarga de la detección de colisiones en redes Ethernet?",
+    a: ["Capa Física","Capa de Red","Capa de Enlace de Datos","Capa de Transporte","Capa de Aplicación","Capa de Presentación"],
+    c: 2
+  },
+  {
+    q: "¿Cuál es el nombre de la Capa 5 en el modelo OSI?",
+    a: ["Capa de Presentación","Capa de Sesión","Capa de Aplicación","Ninguna de las anteriores","Capa de Conexión","Capa de Comunicación"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la función principal de la Capa de Aplicación?",
+    a: ["Controlar el flujo de datos","Proporcionar servicios de red a las aplicaciones del usuario","Manejar la corrección de errores","Ninguna de las anteriores","Enviar señales eléctricas","Gestionar direcciones MAC"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la función de la subcapa MAC en la Capa de Enlace de Datos?",
+    a: ["Control de acceso al medio","Detección de errores","Enrutamiento","Ninguna de las anteriores","Cifrado de datos","Gestión de sesiones"],
+    c: 0
+  },
+  {
+    q: "¿Cuál es la función principal de la Capa Física?",
+    a: ["Enrutamiento de paquetes","Transmisión de bits a través del medio físico","Control de errores","Ninguna de las anteriores","Asignación de direcciones IP","Gestión de sesiones"],
+    c: 1
+  },
+  {
+    q: "¿En qué capa opera el protocolo ICMP?",
+    a: ["Capa de Transporte","Capa de Red","Capa de Enlace de Datos","Ninguna de las anteriores","Capa de Aplicación","Capa de Presentación"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la capa que no existe en el modelo TCP/IP?",
+    a: ["Capa de Aplicación","Capa de Presentación","Capa de Transporte","Capa de Red","Capa de Sesión","Capa de Enlace de Datos"],
+    c: 4
+  },
+  {
+    q: "¿Cuál es la función principal de la Capa de Sesión?",
+    a: ["Enrutamiento de datos","Gestión de diálogos entre aplicaciones","Corrección de errores","Ninguna de las anteriores","Cifrado de datos","Asignación de puertos"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la diferencia principal entre TCP y UDP?",
+    a: ["TCP es más rápido que UDP","TCP es confiable, UDP no es confiable","UDP opera en una capa superior a TCP","Ninguna de las anteriores","TCP usa menos ancho de banda","UDP es más seguro"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la principal característica de la Capa de Transporte?",
+    a: ["Maneja direcciones físicas","Proporciona servicios de red a usuarios","Ofrece comunicación extremo a extremo","Realiza enrutamiento","Garantiza seguridad de datos","Controla el acceso al medio"],
+    c: 2
+  },
+  {
+    q: "¿Qué protocolo opera en la Capa de Aplicación y se usa para enviar correos electrónicos?",
+    a: ["HTTP","FTP","SMTP","ARP","POP3","IMAP"],
+    c: 2
+  },
+  {
+    q: "¿Cuál es la unidad de datos de la Capa de Aplicación?",
+    a: ["Bit","Paquete","Segmento","Mensaje","Datagrama","Trama"],
+    c: 3
+  },
+  {
+    q: "¿En qué capa opera el protocolo Ethernet?",
+    a: ["Capa Física","Capa de Enlace de Datos","Capa de Red","Ninguna de las anteriores","Capa de Transporte","Capa de Aplicación"],
+    c: 1
+  },
+  {
+    q: "¿Cuál es la función del protocolo ICMP?",
+    a: ["Asignar direcciones IP","Resolver nombres de dominio","Reportar errores en la entrega de paquetes","Controlar el flujo de datos","Enviar correos electrónicos","Gestionar sesiones de usuario"],
+    c: 2
+  },
+  {
+    q: "¿Cuántas capas tiene el modelo OSI?",
+    a: ["5 capas","6 capas","7 capas","Ninguna de las anteriores","8 capas"],
+    c: 2
+  },
+  {
+    q: "¿Qué capa permite que dos aplicaciones hablen entre sí en diferentes sistemas?",
+    a: ["Capa de Enlace de Datos","Capa de Red","Capa de Transporte","Capa de Sesión","Capa de Aplicación","Capa de Presentación"],
+    c: 4
+  },
+  {
+    q: "¿Qué capa se encarga de la administración de sesiones de inicio de sesión en redes?",
+    a: ["Capa de Aplicación","Capa de Presentación","Capa de Sesión","Capa de Red","Capa de Transporte","Capa de Enlace de Datos"],
+    c: 2
+  },
+  {
+    q: "¿Cuál es la función del protocolo DHCP?",
+    a: ["Resolver nombres de dominio","Asignar direcciones IP dinámicamente","Enrutar paquetes","Controlar el flujo de datos","Asignar puertos TCP","Generar claves criptográficas"],
+    c: 1
+  },
+  {
+    q: "¿Qué capa se encarga de la segmentación y reensamblaje de datos?",
+    a: ["Capa de Red","Capa de Sesión","Capa de Transporte","Capa de Presentación","Capa de Aplicación","Capa Física"],
+    c: 2
+  },
+  {
+    q: "¿Cuál es la función del control de flujo en la Capa de Transporte?",
+    a: ["Enrutar paquetes","Regular la velocidad de envío de datos","Detectar errores","Ninguna de las anteriores","Asignar direcciones IP","Cifrar tráfico"],
+    c: 1
+  },
+  {
+    q: "¿Qué protocolo opera en la Capa de Transporte?",
+    a: ["HTTP","IP","TCP","Ninguna de las anteriores","DNS","ICMP"],
+    c: 2
+  },
+  {
+    q: "¿Qué capa utiliza direcciones MAC para la comunicación?",
+    a: ["Capa Física","Capa de Red","Capa de Transporte","Capa de Enlace de Datos","Capa de Sesión","Capa de Aplicación"],
+    c: 3
+  }
+];
+
+// ===== Render del cuestionario =====
+const quiz = document.getElementById('quiz');
+
+function htmlEscape(s){return s.replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]))}
+
+function render(){
+  quiz.innerHTML = '';
+  QUESTIONS.forEach((item, idx)=>{
+    const card = document.createElement('section');
+    card.className = 'panel';
+    card.dataset.index = idx;
+
+    const head = document.createElement('div');
+    head.className = 'q-head';
+    head.innerHTML = `<div class="q-num">${idx+1}</div><div class="q-text">${htmlEscape(item.q)}</div>`;
+    card.appendChild(head);
+
+    const opts = document.createElement('div');
+    opts.className = 'opts';
+    item.a.forEach((opt, i)=>{
+      const id = `q${idx}_o${i}`;
+      const label = document.createElement('label');
+      label.className = 'opt';
+      label.setAttribute('for', id);
+      label.innerHTML = `<input type="radio" name="q${idx}" id="${id}" value="${i}"> <span>${htmlEscape(opt)}</span>`;
+      opts.appendChild(label);
+    });
+    card.appendChild(opts);
+
+    const explain = document.createElement('div');
+    explain.className = 'explain';
+    explain.id = `exp-${idx}`;
+    card.appendChild(explain);
+
+    quiz.appendChild(card);
+  });
+}
+render();
+
+// ===== Lógica de calificación =====
+const result = document.getElementById('result');
+const btnCheck = document.getElementById('btn-check');
+const btnReset = document.getElementById('btn-reset');
+
+function grade(){
+  let correct = 0, blank = 0;
+  QUESTIONS.forEach((q, i)=>{
+    const chosen = document.querySelector(`input[name=q${i}]:checked`);
+    const panel = document.querySelector(`section.panel[data-index='${i}']`);
+    const exp = document.getElementById(`exp-${i}`);
+    // limpiar estilos previos
+    panel.querySelectorAll('label.opt').forEach(l=>{
+      l.classList.remove('ok','bad','warn');
+      l.classList.remove('pill');
+    });
+    if(!chosen){
+      blank++;
+      // marcar aviso sobre la tarjeta
+      const first = panel.querySelector('label.opt');
+      first.classList.add('pill','warn');
+      exp.textContent = '⚠️ Pregunta sin responder';
+      return;
+    }
+    const val = Number(chosen.value);
+    if(val === q.c){
+      correct++;
+      chosen.parentElement.classList.add('pill','ok');
+      exp.textContent = '✅ Respuesta correcta';
+    } else {
+      chosen.parentElement.classList.add('pill','bad');
+      const good = panel.querySelector(`input[name=q${i}][value='${q.c}']`).parentElement;
+      good.classList.add('pill','ok');
+      exp.textContent = `❌ Incorrecta. Correcta: "${q.a[q.c]}"`;
+    }
+  });
+  const total = QUESTIONS.length;
+  const nota100 = Math.round((correct/total)*100);
+  const nota10 = (correct/total*10).toFixed(2);
+  result.innerHTML = `<div class="panel" style="border-color:#243042">`+
+    `<div class="score">Puntaje: ${correct} / ${total} &nbsp;•&nbsp; Nota: <strong>${nota10}/10</strong> (${nota100}%)</div>`+
+    `<div style="margin-top:6px;color:var(--muted)">Sin responder: ${blank}</div>`+
+    `<details style="margin-top:10px"><summary>Ver respuestas correctas en lista</summary>`+
+    `<ol>`+
+    QUESTIONS.map((q,i)=>`<li><strong>${htmlEscape(q.q)}</strong><br><em>${htmlEscape(q.a[q.c])}</em></li>`).join('')+
+    `</ol></details></div>`;
+}
+
+btnCheck.addEventListener('click', grade);
+
+btnReset.addEventListener('click', ()=>{
+  document.querySelectorAll('input[type=radio]').forEach(r=>{r.checked=false});
+  document.querySelectorAll('label.opt').forEach(l=>l.className='opt');
+  document.querySelectorAll('.explain').forEach(e=>e.textContent='');
+  result.textContent='';
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+</script>
+</body>
+</html>
